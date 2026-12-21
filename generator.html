@@ -548,7 +548,7 @@
         const prices = [];
         if (showDph && item.priceDph) prices.push({ l: "Cena s DPH (21 %)", v: item.priceDph });
         if (showBez && item.priceBez) prices.push({ l: "Cena bez DPH", v: item.priceBez });
-        if (showAut && item.priceAut) prices.push({ l: "Autorska - Pojišťovací cena", v: item.priceAut });
+        if (showAut && item.priceAut) prices.push({ l: "Autorská cena bez DPH - pojištovací cena", v: item.priceAut });
 
         const finalName = (editedNames[item.id] !== undefined ? editedNames[item.id] : item.name).trim();
 
