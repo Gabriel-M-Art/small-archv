@@ -3,405 +3,512 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kurátorský výběr — Generátor privátní nabídky</title>
+  <title>Kurátorský výběr — Generátor nabídky</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-
   <style>
     :root {
-      --bg: #f8fafc;
-      --card-bg: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-      --accent: #0284c7;
-      --accent-hover: #0369a1;
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --border: #e2e5ea;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #111827;
+      --accent-hover: #374151;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --ok-text: #065f46;
       --radius: 8px;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: var(--font); background: var(--bg); color: var(--text); padding: 2rem 1rem; }
-    .container { max-width: 1300px; margin: 0 auto; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); padding: 2rem 1rem 5rem; }
+    .container { max-width: 1360px; margin: 0 auto; }
 
     header {
-      background: var(--card-bg);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 1.5rem;
-      margin-bottom: 2rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
 
-    h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: 0.5rem; }
-    p { color: var(--muted); font-size: 0.95rem; }
-
-    .control-panel {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr 1fr auto;
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 1rem;
-      margin-top: 1.25rem;
-      align-items: flex-end;
+      margin-bottom: 1.25rem;
     }
 
-    @media (max-width: 950px) {
-      .control-panel { grid-template-columns: 1fr; }
+    h1 { font-size: 1.5rem; font-weight: 600; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 1fr;
+      gap: 1rem;
+      align-items: end;
     }
 
-    label { font-size: 0.85rem; font-weight: 600; color: var(--muted); display: block; margin-bottom: 0.3rem; }
+    @media (max-width: 1000px) {
+      .controls-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 600px) {
+      .controls-grid { grid-template-columns: 1fr; }
+    }
+
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 0.35rem; }
     input[type="text"], select {
       width: 100%;
       padding: 0.65rem 0.85rem;
       border: 1px solid var(--border);
       border-radius: var(--radius);
       font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
       outline: none;
     }
+    input[type="text"]:focus, select:focus { border-color: var(--accent); }
 
-    button.btn-primary {
-      background: var(--accent);
-      color: white;
-      border: none;
-      padding: 0.75rem 1.4rem;
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .selection-info { font-size: 0.9rem; color: var(--muted); }
+    .selection-info strong { color: var(--text); }
+
+    .btn-group { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+    button {
+      padding: 0.65rem 1.25rem;
       border-radius: var(--radius);
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.2s;
-      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s;
+      border: 1px solid transparent;
     }
-    button.btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { background: #f9fafb; border-color: #cbd5e1; }
 
-    .table-container {
-      background: var(--card-bg);
+    .output-box {
+      margin-bottom: 1.5rem;
+      padding: 1.25rem 1.5rem;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      border-radius: var(--radius);
+      display: none;
+    }
+    .output-box h3 { color: var(--ok-text); font-size: 1rem; margin-bottom: 0.4rem; }
+    .output-box p { font-size: 0.85rem; color: #047857; margin-bottom: 0.75rem; }
+    .share-row { display: flex; gap: 0.5rem; }
+    .share-row input {
+      flex: 1;
+      font-family: monospace;
+      font-size: 0.85rem;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--ok-border);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .table-wrap {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow-x: auto;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
 
     table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
-    th { background: #f1f5f9; padding: 1rem; font-weight: 600; border-bottom: 1px solid var(--border); }
+    th {
+      background: #f9fafb;
+      padding: 0.85rem 1rem;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
     td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    tr:hover { background: #f8fafc; }
+    tr.is-selected { background: #f0f9ff; }
+    tr:hover { background: #f9fafb; }
+    tr.is-selected:hover { background: #e0f2fe; }
 
-    /* Větší obrázky 120 x 120 px */
-    .img-preview-box {
-      width: 120px;
-      height: 120px;
+    .checkbox-cell { width: 48px; text-align: center; }
+    .checkbox-cell input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--accent); }
+
+    /* Fotka min 150px šířka */
+    .thumb-wrap {
+      width: 150px;
+      min-width: 150px;
+      height: 150px;
+      background: #f3f4f6;
       border-radius: 6px;
       overflow: hidden;
-      background: #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: center;
     }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .no-img { color: #9ca3af; font-size: 0.75rem; }
 
-    .img-preview {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .name-edit { width: 100%; min-width: 220px; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; }
+    .name-edit:focus { border-color: var(--accent); outline: none; }
 
-    .badge-group {
-      background: #e2e8f0;
-      color: #334155;
-      font-size: 0.8rem;
-      padding: 0.25rem 0.6rem;
-      border-radius: 4px;
+    .badge {
       display: inline-block;
+      padding: 0.25rem 0.55rem;
+      border-radius: 4px;
+      font-size: 0.78rem;
       font-weight: 500;
     }
+    .badge-group { background: #f3f4f6; color: #374151; }
+    .badge-pa { background: var(--warn-bg); color: var(--warn-text); font-weight: 600; }
+    .badge-ok { background: #f3f4f6; color: #6b7280; }
 
-    .edit-input {
-      padding: 0.5rem 0.75rem;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      width: 100%;
-      font-size: 0.95rem;
-    }
-
-    .output-box {
-      margin-top: 2rem;
-      padding: 1.5rem;
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      border-radius: var(--radius);
-      display: none;
-    }
-    .output-box h3 { color: #065f46; margin-bottom: 0.5rem; font-size: 1.1rem; }
-    .share-link-wrapper { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
-    .share-link { flex: 1; padding: 0.75rem; font-family: monospace; font-size: 0.9rem; background: white; border: 1px solid #a7f3d0; border-radius: 4px; }
+    .meta-line { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+    .price-col { font-size: 0.8rem; color: var(--muted); line-height: 1.5; white-space: nowrap; }
+    .price-col strong { color: var(--text); }
   </style>
 </head>
 <body>
-
   <div class="container">
     <header>
-      <h1>Kurátorský výběr — Generátor nabídky</h1>
-      <p>Vyberte sochy, upravte názvy a zvolte cenovou hladinu pro klienta.</p>
+      <div class="header-top">
+        <div>
+          <h1>Kurátorský výběr — Generátor nabídky</h1>
+          <div class="subtitle">Vyberte sochy, případně upravte jejich názvy, zvolte režim cen a vygenerujte odkaz pro klienta.</div>
+        </div>
+      </div>
 
-      <div class="control-panel">
+      <div class="controls-grid">
         <div>
-          <label>Jméno klienta / Název nabídky:</label>
-          <input type="text" id="clientName" placeholder="např. Ing. Petr Novák">
+          <label for="clientName">Jméno klienta / Název nabídky</label>
+          <input type="text" id="clientName" placeholder="např. Jan Novák">
         </div>
         <div>
-          <label>Filtrovat podle skupiny (sloupec C):</label>
-          <select id="groupFilter" onchange="filterTableByGroup()">
-            <option value="all">Všechny skupiny</option>
+          <label for="searchInput">Vyhledat podle názvu</label>
+          <input type="text" id="searchInput" placeholder="Pište název sochy..." oninput="renderTable()">
+        </div>
+        <div>
+          <label for="groupFilter">Kategorie (skupina)</label>
+          <select id="groupFilter" onchange="renderTable()">
+            <option value="all">Všechny kategorie</option>
           </select>
         </div>
         <div>
-          <label>Cenová hladina pro nabídku:</label>
-          <select id="priceLevel">
-            <option value="dph">Autorská cena s DPH</option>
-            <option value="bez_dph">Autorská cena Bez DPH</option>
-            <option value="snizena_bez_dph">Autorská cena snížená bez DPH</option>
-            <option value="zadna">Nezobrazovat ceny (cena na vyžádání)</option>
+          <label for="priceMode">Zobrazení cen v nabídce</label>
+          <select id="priceMode">
+            <option value="none">Bez cen (nezobrazovat)</option>
+            <option value="dph">Prodejní cena s DPH 21%</option>
+            <option value="bez_dph">Prodejní cena Bez DPH</option>
+            <option value="autorska">Autorská cena bez DPH</option>
           </select>
         </div>
-        <div>
-          <button class="btn-primary" onclick="generateOfferLink()">Vygenerovat odkaz</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="selection-info">
+          Vybráno celkem: <strong id="selectedCount">0</strong> děl
+        </div>
+        <div class="btn-group">
+          <button class="btn-secondary" onclick="clearSelection()">Zrušit celý výběr</button>
+          <button class="btn-primary" onclick="generateOffer()">Vygenerovat odkaz pro klienta</button>
         </div>
       </div>
     </header>
 
-    <div class="table-container">
-      <table id="sculpturesTable">
+    <div id="outputBox" class="output-box">
+      <h3>✓ Odkaz na nabídku byl vygenerován</h3>
+      <p>Zkopírujte odkaz níže a odešlete jej klientovi. Otevře se čistá bílá prezentace pouze s vybranými díly.</p>
+      <div class="share-row">
+        <input type="text" id="shareUrl" readonly>
+        <button class="btn-primary" onclick="copyLink()">Kopírovat</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
         <thead>
           <tr>
-            <th style="width: 40px;"><input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)"></th>
-            <th style="width: 140px;">Foto (120×120)</th>
-            <th style="width: 300px;">Název pro nabídku (lze upravit)</th>
-            <th>Skupina</th>
-            <th>Rok</th>
-            <th>Rozměry (V×Š×H)</th>
-            <th>Ceny v databázi</th>
+            <th class="checkbox-cell">Výběr</th>
+            <th>Foto (URL 1)</th>
+            <th>Název (možno upravit)</th>
+            <th>Kategorie</th>
+            <th>Stav / PA</th>
+            <th>Rok / Série / Rozměry</th>
+            <th>Ceny v tabulce</th>
           </tr>
         </thead>
         <tbody id="tableBody">
-          <tr><td colspan="7" style="text-align: center; padding: 3rem;">Načítám databázi děl...</td></tr>
+          <tr><td colspan="7" style="text-align:center; padding:3rem; color:var(--muted);">Načítám tabulku Skicy - Katalog...</td></tr>
         </tbody>
       </table>
-    </div>
-
-    <div id="outputBox" class="output-box">
-      <h3>✓ Osobní nabídka byla úspěšně vygenerována</h3>
-      <p style="font-size: 0.9rem; color: #047857;">Zkopírujte tento odkaz a pošlete jej klientovi (odkaz vede přímo na <code>index.html</code> s vybranými díly):</p>
-      <div class="share-link-wrapper">
-        <input type="text" id="shareUrl" class="share-link" readonly>
-        <button class="btn-primary" onclick="copyLink()">Kopírovat</button>
-      </div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
     // VLOŽTE ZDE PUBLIKOVANÝ CSV ODKAZ Z TABULKY "Skicy - Katalog":
-    // =========================================================================
     const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR4krynjfF6KxDz1v0fiwTyysbOLMYsZmuFD3zlpj_EiC7qfEmjqciej8mjpRXUjuO0gtiWEBrWPaGn/pub?output=csv";
 
-    let rawData = [];
+    let allItems = [];
+    const selectedIds = new Set();
+    const editedNames = {};
 
-    async function loadData() {
+    function loadData() {
       Papa.parse(CSV_URL, {
         download: true,
         header: false,
         skipEmptyLines: true,
         complete: function(results) {
-          processSheetData(results.data);
+          parseRows(results.data);
+        },
+        error: function() {
+          document.getElementById("tableBody").innerHTML =
+            `<tr><td colspan="7" style="text-align:center; padding:2rem; color:#b91c1c;">Nepodařilo se načíst CSV tabulku. Zkontrolujte CSV_URL.</td></tr>`;
         }
       });
     }
 
-    function processSheetData(rows) {
+    function parseRows(rows) {
       if (!rows || rows.length === 0) return;
 
-      let headerRowIndex = -1;
+      // Najde řádek záhlaví (hledá sloupec "název")
+      let headerIdx = 0;
       for (let i = 0; i < Math.min(10, rows.length); i++) {
-        const rowStr = rows[i].join(" ").toLowerCase();
-        if (rowStr.includes("název") || rowStr.includes("nazev")) {
-          headerRowIndex = i;
+        const line = rows[i].join(" ").toLowerCase();
+        if (line.includes("název") || line.includes("nazev")) {
+          headerIdx = i;
           break;
         }
       }
 
-      if (headerRowIndex === -1) headerRowIndex = 0;
-      const header = rows[headerRowIndex].map(c => String(c).trim().toLowerCase());
+      const h = rows[headerIdx].map(c => String(c || "").trim().toLowerCase());
+      const findCol = (keywords, fallback) => {
+        for (const kw of keywords) {
+          const idx = h.findIndex(col => col.includes(kw));
+          if (idx !== -1) return idx;
+        }
+        return fallback;
+      };
 
-      const colName = header.indexOf("název") !== -1 ? header.indexOf("název") : header.indexOf("nazev");
-      const colGroup = header.indexOf("skupina");
-      const colYear = header.indexOf("rok");
-      const colV = header.indexOf("v");
-      const colS = header.indexOf("š") !== -1 ? header.indexOf("š") : header.indexOf("s");
-      const colH = header.indexOf("h");
-      
-      const colPriceDph = header.indexOf("autorska cena s dph");
-      const colPriceBezDph = header.indexOf("autorska cena bez dph");
-      const colPriceSnizena = header.indexOf("autorska cena snizena bez dph");
+      const colName     = findCol(["název", "nazev"], 1);
+      const colGroup    = findCol(["skupina"], 2);
+      const colYear     = findCol(["rok"], 3);
+      const colV        = h.indexOf("v") !== -1 ? h.indexOf("v") : 4;
+      const colS        = h.indexOf("š") !== -1 ? h.indexOf("š") : (h.indexOf("s") !== -1 ? h.indexOf("s") : 5);
+      const colH        = h.indexOf("h") !== -1 ? h.indexOf("h") : 6;
+      const colSerie    = findCol(["serie", "série"], 7);
+      const colPriceDph = findCol(["prodejní cena s dph", "s dph"], 9);
+      const colPriceBez = findCol(["prodejní cena bez dph"], 10);
+      const colPriceAut = findCol(["autorska cena", "autorská cena"], 11);
+      const colUrl1     = findCol(["url 1"], 12);
+      const colUrl2     = findCol(["url 2"], 13);
+      const colUrl3     = findCol(["url 3"], 14);
+      const colPa       = findCol(["zapůjčeno u pa", "zapujceno"], 15);
 
-      const colImgMain = header.indexOf("doplnujci obraze 1") !== -1 ? header.indexOf("doplnujci obraze 1") - 1 : 11;
-      const colImgExtra1 = header.indexOf("doplnujci obraze 1") !== -1 ? header.indexOf("doplnujci obraze 1") : 12;
-      const colImgExtra2 = header.indexOf("doplnujci obraze 2") !== -1 ? header.indexOf("doplnujci obraze 2") : 13;
-      const colImgExtra3 = header.indexOf("doplnujci obraze 3") !== -1 ? header.indexOf("doplnujci obraze 3") : 14;
+      allItems = [];
+      const groups = new Set();
 
-      rawData = [];
-      const groupsSet = new Set();
-
-      for (let i = headerRowIndex + 1; i < rows.length; i++) {
+      for (let i = headerIdx + 1; i < rows.length; i++) {
         const r = rows[i];
-        const name = r[colName] ? String(r[colName]).trim() : "";
+        const name = String(r[colName] || "").trim();
         if (!name) continue;
 
-        const group = (r[colGroup] ? String(r[colGroup]).trim() : "") || "Ostatni";
-        groupsSet.add(group);
+        const group = String(r[colGroup] || "").trim() || "Ostatni";
+        groups.add(group);
 
-        const imgMain = r[colImgMain] ? String(r[colImgMain]).trim() : "";
-        const imgEx1 = r[colImgExtra1] ? String(r[colImgExtra1]).trim() : "";
-        const imgEx2 = r[colImgExtra2] ? String(r[colImgExtra2]).trim() : "";
-        const imgEx3 = r[colImgExtra3] ? String(r[colImgExtra3]).trim() : "";
+        const url1 = String(r[colUrl1] || "").trim();
+        const url2 = String(r[colUrl2] || "").trim();
+        const url3 = String(r[colUrl3] || "").trim();
+        const imgs = [url1, url2, url3].filter(u => u && u.startsWith("http"));
 
-        const allImgs = [imgMain, imgEx1, imgEx2, imgEx3].filter(u => u && u.startsWith("http"));
+        const paRaw = String(r[colPa] || "").trim().toUpperCase();
+        const isAtPA = paRaw === "TRUE" || paRaw === "ANO" || paRaw === "1";
 
-        rawData.push({
+        allItems.push({
           id: i,
-          name: name,
-          group: group,
-          year: r[colYear] ? String(r[colYear]).trim() : "–",
-          v: r[colV] ? String(r[colV]).trim() : "–",
-          s: r[colS] ? String(r[colS]).trim() : "–",
-          h: r[colH] ? String(r[colH]).trim() : "–",
-          priceDph: r[colPriceDph] ? String(r[colPriceDph]).trim() : "",
-          priceBezDph: r[colPriceBezDph] ? String(r[colPriceBezDph]).trim() : "",
-          priceSnizena: r[colPriceSnizena] ? String(r[colPriceSnizena]).trim() : "",
-          mainImg: imgMain,
-          images: allImgs
+          name,
+          group,
+          year: String(r[colYear] || "").trim(),
+          v: String(r[colV] || "").trim(),
+          s: String(r[colS] || "").trim(),
+          h: String(r[colH] || "").trim(),
+          serie: String(r[colSerie] || "").trim(),
+          priceDph: String(r[colPriceDph] || "").trim(),
+          priceBez: String(r[colPriceBez] || "").trim(),
+          priceAut: String(r[colPriceAut] || "").trim(),
+          url1,
+          imgs,
+          isAtPA
         });
       }
 
       const groupSelect = document.getElementById("groupFilter");
-      groupSelect.innerHTML = `<option value="all">Všechny skupiny (${rawData.length})</option>`;
-      Array.from(groupsSet).sort().forEach(g => {
-        const count = rawData.filter(x => x.group === g).length;
-        groupSelect.innerHTML += `<option value="${escapeHtml(g)}">${escapeHtml(g)} (${count})</option>`;
+      groupSelect.innerHTML = `<option value="all">Všechny kategorie (${allItems.length})</option>`;
+      Array.from(groups).sort().forEach(g => {
+        const count = allItems.filter(x => x.group === g).length;
+        const opt = document.createElement("option");
+        opt.value = g;
+        opt.textContent = `${g} (${count})`;
+        groupSelect.appendChild(opt);
       });
 
-      renderTable(rawData);
+      renderTable();
     }
 
-    function renderTable(dataToRender) {
+    function renderTable() {
       const tbody = document.getElementById("tableBody");
-      tbody.innerHTML = "";
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const selectedGroup = document.getElementById("groupFilter").value;
 
-      if (dataToRender.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 2rem;">V této skupině nejsou žádná díla.</td></tr>`;
+      const filtered = allItems.filter(item => {
+        const matchesGroup = selectedGroup === "all" || item.group === selectedGroup;
+        const currentName = (editedNames[item.id] !== undefined ? editedNames[item.id] : item.name).toLowerCase();
+        const matchesSearch = !query || currentName.includes(query) || item.name.toLowerCase().includes(query);
+        return matchesGroup && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2.5rem; color:var(--muted);">Žádná socha neodpovídá filtru.</td></tr>`;
         return;
       }
 
-      dataToRender.forEach(item => {
+      tbody.innerHTML = "";
+      filtered.forEach(item => {
+        const isChecked = selectedIds.has(item.id);
+        const currentName = editedNames[item.id] !== undefined ? editedNames[item.id] : item.name;
+
         const tr = document.createElement("tr");
-        tr.dataset.index = item.id;
-        tr.dataset.group = item.group;
+        if (isChecked) tr.classList.add("is-selected");
+
+        const imgHtml = item.url1
+          ? `<img src="${escapeHtml(item.url1)}" alt="${escapeHtml(currentName)}" loading="lazy" onerror="this.style.display='none'">`
+          : `<span class="no-img">Bez fotky</span>`;
+
+        const paBadge = item.isAtPA
+          ? `<span class="badge badge-pa">Zapůjčeno u PA</span>`
+          : `<span class="badge badge-ok">Není u PA</span>`;
+
+        const dims = [item.v, item.s, item.h].filter(Boolean).join(" × ");
 
         tr.innerHTML = `
-          <td><input type="checkbox" class="row-select" data-id="${item.id}"></td>
-          <td>
-            <div class="img-preview-box">
-              <img src="${item.mainImg}" class="img-preview" onerror="this.style.opacity=0.2">
-            </div>
+          <td class="checkbox-cell">
+            <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleItem(${item.id}, this)">
           </td>
           <td>
-            <input type="text" class="edit-input name-input" data-id="${item.id}" value="${escapeHtml(item.name)}">
+            <div class="thumb-wrap">${imgHtml}</div>
           </td>
-          <td><span class="badge-group">${escapeHtml(item.group)}</span></td>
-          <td>${escapeHtml(item.year)}</td>
-          <td>${item.v} × ${item.s} × ${item.h} cm</td>
-          <td style="font-size: 0.8rem; color: var(--muted); line-height: 1.5;">
-            <div>S DPH: <strong>${item.priceDph || '–'}</strong></div>
-            <div>Bez DPH: ${item.priceBezDph || '–'}</div>
-            <div>Snížená: ${item.priceSnizena || '–'}</div>
+          <td>
+            <input type="text" class="name-edit" value="${escapeHtml(currentName)}" oninput="updateName(${item.id}, this.value)">
+          </td>
+          <td><span class="badge badge-group">${escapeHtml(item.group)}</span></td>
+          <td>${paBadge}</td>
+          <td class="meta-line">
+            <div>Rok: <strong>${escapeHtml(item.year || "–")}</strong></div>
+            <div>Série: <strong>${escapeHtml(item.serie || "–")}</strong></div>
+            <div>Rozměry: ${escapeHtml(dims ? dims + " cm" : "–")}</div>
+          </td>
+          <td class="price-col">
+            <div>S DPH: <strong>${escapeHtml(item.priceDph || "–")}</strong></div>
+            <div>Bez DPH: ${escapeHtml(item.priceBez || "–")}</div>
+            <div>Autorská: ${escapeHtml(item.priceAut || "–")}</div>
           </td>
         `;
         tbody.appendChild(tr);
       });
     }
 
-    function filterTableByGroup() {
-      const selected = document.getElementById("groupFilter").value;
-      if (selected === "all") {
-        renderTable(rawData);
+    function toggleItem(id, checkbox) {
+      if (checkbox.checked) {
+        selectedIds.add(id);
+        checkbox.closest("tr").classList.add("is-selected");
       } else {
-        const filtered = rawData.filter(d => d.group === selected);
-        renderTable(filtered);
+        selectedIds.delete(id);
+        checkbox.closest("tr").classList.remove("is-selected");
       }
+      document.getElementById("selectedCount").textContent = selectedIds.size;
     }
 
-    function toggleSelectAll(master) {
-      document.querySelectorAll(".row-select").forEach(cb => {
-        if (cb.closest("tr").style.display !== "none") {
-          cb.checked = master.checked;
-        }
-      });
+    function updateName(id, value) {
+      editedNames[id] = value;
     }
 
-    function generateOfferLink() {
-      const client = document.getElementById("clientName").value.trim() || "Vážený zájemce";
-      const priceChoice = document.getElementById("priceLevel").value;
-      const checkedBoxes = document.querySelectorAll(".row-select:checked");
+    function clearSelection() {
+      selectedIds.clear();
+      document.getElementById("selectedCount").textContent = "0";
+      document.getElementById("outputBox").style.display = "none";
+      renderTable();
+    }
 
-      if (checkedBoxes.length === 0) {
+    function generateOffer() {
+      if (selectedIds.size === 0) {
         alert("Vyberte prosím alespoň jednu sochu.");
         return;
       }
 
-      const offerItems = [];
+      const client = document.getElementById("clientName").value.trim();
+      const priceMode = document.getElementById("priceMode").value;
 
-      checkedBoxes.forEach(cb => {
-        const id = parseInt(cb.dataset.id);
-        const original = rawData.find(x => x.id === id);
-        if (!original) return;
+      const itemsPayload = [];
+      allItems.forEach(item => {
+        if (!selectedIds.has(item.id)) return;
 
-        const customName = document.querySelector(`.name-input[data-id="${id}"]`).value.trim();
+        let chosenPrice = "";
+        if (priceMode === "dph") chosenPrice = item.priceDph;
+        else if (priceMode === "bez_dph") chosenPrice = item.priceBez;
+        else if (priceMode === "autorska") chosenPrice = item.priceAut;
 
-        let finalPrice = "";
-        if (priceChoice === "dph") finalPrice = original.priceDph;
-        else if (priceChoice === "bez_dph") finalPrice = original.priceBezDph;
-        else if (priceChoice === "snizena_bez_dph") finalPrice = original.priceSnizena;
+        const finalName = (editedNames[item.id] !== undefined ? editedNames[item.id] : item.name).trim();
 
-        offerItems.push({
-          n: customName,
-          g: original.group,
-          y: original.year,
-          v: original.v,
-          s: original.s,
-          h: original.h,
-          p: finalPrice,
-          imgs: original.images
+        itemsPayload.push({
+          n: finalName,
+          y: item.year,
+          v: item.v,
+          s: item.s,
+          h: item.h,
+          sr: item.serie,
+          p: chosenPrice,
+          imgs: item.imgs
         });
       });
 
       const payload = {
         c: client,
-        items: offerItems
+        pm: priceMode,
+        items: itemsPayload
       };
 
       const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
-      
-      // Bezpečné určení odkazu na index.html na stejném serveru/hostingu:
+
       let baseUrl = window.location.href.split("#")[0].split("?")[0];
       if (baseUrl.endsWith("generator.html")) {
         baseUrl = baseUrl.replace("generator.html", "index.html");
       } else if (baseUrl.endsWith("/")) {
-        baseUrl = baseUrl + "index.html";
+        baseUrl += "index.html";
       } else {
         baseUrl = baseUrl.substring(0, baseUrl.lastIndexOf("/")) + "/index.html";
       }
 
-      const finalLink = `${baseUrl}#nabidka=${encoded}`;
-
-      document.getElementById("shareUrl").value = finalLink;
+      document.getElementById("shareUrl").value = `${baseUrl}#nabidka=${encoded}`;
       document.getElementById("outputBox").style.display = "block";
-      document.getElementById("outputBox").scrollIntoView({ behavior: 'smooth' });
+      document.getElementById("outputBox").scrollIntoView({ behavior: "smooth" });
     }
 
     function copyLink() {
