@@ -14,6 +14,8 @@
       --muted: #6b7280;
       --accent: #111827;
       --accent-hover: #374151;
+      --selected-bg: #f0f9ff;
+      --selected-border: #bae6fd;
       --warn-bg: #fef3c7;
       --warn-text: #92400e;
       --ok-bg: #ecfdf5;
@@ -36,33 +38,23 @@
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
 
-    .header-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 1.25rem;
-    }
-
+    .header-top { margin-bottom: 1.25rem; }
     h1 { font-size: 1.5rem; font-weight: 600; }
     .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
 
     .controls-grid {
       display: grid;
-      grid-template-columns: 1.2fr 1fr 1fr 1fr;
+      grid-template-columns: 1.1fr 1fr 1fr;
       gap: 1rem;
       align-items: end;
+      margin-bottom: 1.25rem;
     }
 
-    @media (max-width: 1000px) {
-      .controls-grid { grid-template-columns: 1fr 1fr; }
-    }
-    @media (max-width: 600px) {
+    @media (max-width: 820px) {
       .controls-grid { grid-template-columns: 1fr; }
     }
 
-    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 0.35rem; }
+    label.field-label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 0.35rem; }
     input[type="text"], select {
       width: 100%;
       padding: 0.65rem 0.85rem;
@@ -74,6 +66,39 @@
       outline: none;
     }
     input[type="text"]:focus, select:focus { border-color: var(--accent); }
+
+    /* Zaškrtávací výběr cen */
+    .price-checks-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem 1rem;
+    }
+    .price-checks-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+    .price-checks-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.92rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
 
     .toolbar {
       display: flex;
@@ -88,7 +113,6 @@
 
     .selection-info { font-size: 0.9rem; color: var(--muted); }
     .selection-info strong { color: var(--text); }
-
     .btn-group { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 
     button {
@@ -146,14 +170,31 @@
       border-bottom: 1px solid var(--border);
     }
     td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    tr.is-selected { background: #f0f9ff; }
+    tr.is-selected { background: var(--selected-bg); }
     tr:hover { background: #f9fafb; }
     tr.is-selected:hover { background: #e0f2fe; }
+
+    /* Oddělovací hlavička pro vybrané a ostatní sochy */
+    tr.section-divider td {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.55rem 1rem;
+      border-bottom: 1px solid var(--selected-border);
+    }
+    tr.section-divider.unselected-divider td {
+      background: #f3f4f6;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      border-top: 2px solid var(--border);
+    }
 
     .checkbox-cell { width: 48px; text-align: center; }
     .checkbox-cell input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--accent); }
 
-    /* Fotka min 150px šířka */
     .thumb-wrap {
       width: 150px;
       min-width: 150px;
@@ -168,7 +209,7 @@
     .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .no-img { color: #9ca3af; font-size: 0.75rem; }
 
-    .name-edit { width: 100%; min-width: 220px; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; }
+    .name-edit { width: 100%; min-width: 220px; padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; background: #fff; }
     .name-edit:focus { border-color: var(--accent); outline: none; }
 
     .badge {
@@ -191,35 +232,42 @@
   <div class="container">
     <header>
       <div class="header-top">
-        <div>
-          <h1>Kurátorský výběr — Generátor nabídky</h1>
-          <div class="subtitle">Vyberte sochy, případně upravte jejich názvy, zvolte režim cen a vygenerujte odkaz pro klienta.</div>
-        </div>
+        <h1>Kurátorský výběr — Generátor nabídky</h1>
+        <div class="subtitle">Vybrané sochy se automaticky přesunou nahoru a zůstanou oddělené i při filtrování.</div>
       </div>
 
       <div class="controls-grid">
         <div>
-          <label for="clientName">Jméno klienta / Název nabídky</label>
+          <label class="field-label" for="clientName">Jméno klienta / Název nabídky</label>
           <input type="text" id="clientName" placeholder="např. Jan Novák">
         </div>
         <div>
-          <label for="searchInput">Vyhledat podle názvu</label>
+          <label class="field-label" for="searchInput">Vyhledat podle názvu</label>
           <input type="text" id="searchInput" placeholder="Pište název sochy..." oninput="renderTable()">
         </div>
         <div>
-          <label for="groupFilter">Kategorie (skupina)</label>
+          <label class="field-label" for="groupFilter">Kategorie (skupina)</label>
           <select id="groupFilter" onchange="renderTable()">
             <option value="all">Všechny kategorie</option>
           </select>
         </div>
-        <div>
-          <label for="priceMode">Zobrazení cen v nabídce</label>
-          <select id="priceMode">
-            <option value="none">Bez cen (nezobrazovat)</option>
-            <option value="dph">Prodejní cena s DPH 21%</option>
-            <option value="bez_dph">Prodejní cena Bez DPH</option>
-            <option value="autorska">Autorská cena bez DPH</option>
-          </select>
+      </div>
+
+      <div class="price-checks-box">
+        <div class="price-checks-title">Ceny k zobrazení v nabídce (pokud nic nezaškrtnete, žádná cena se nezobrazí):</div>
+        <div class="price-checks-row">
+          <label class="check-label">
+            <input type="checkbox" id="chkPriceDph">
+            Prodejní cena s DPH 21 %
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="chkPriceBez">
+            Prodejní cena bez DPH
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="chkPriceAut">
+            Autorská cena bez DPH
+          </label>
         </div>
       </div>
 
@@ -289,7 +337,6 @@
     function parseRows(rows) {
       if (!rows || rows.length === 0) return;
 
-      // Najde řádek záhlaví (hledá sloupec "název")
       let headerIdx = 0;
       for (let i = 0; i < Math.min(10, rows.length); i++) {
         const line = rows[i].join(" ").toLowerCase();
@@ -373,77 +420,102 @@
       renderTable();
     }
 
+    function createRowElement(item, isChecked) {
+      const currentName = editedNames[item.id] !== undefined ? editedNames[item.id] : item.name;
+      const tr = document.createElement("tr");
+      if (isChecked) tr.classList.add("is-selected");
+
+      const imgHtml = item.url1
+        ? `<img src="${escapeHtml(item.url1)}" alt="${escapeHtml(currentName)}" loading="lazy" onerror="this.style.display='none'">`
+        : `<span class="no-img">Bez fotky</span>`;
+
+      const paBadge = item.isAtPA
+        ? `<span class="badge badge-pa">Zapůjčeno u PA</span>`
+        : `<span class="badge badge-ok">Není u PA</span>`;
+
+      const dims = [item.v, item.s, item.h].filter(Boolean).join(" × ");
+
+      tr.innerHTML = `
+        <td class="checkbox-cell">
+          <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleItem(${item.id}, this.checked)">
+        </td>
+        <td>
+          <div class="thumb-wrap">${imgHtml}</div>
+        </td>
+        <td>
+          <input type="text" class="name-edit" value="${escapeHtml(currentName)}" oninput="updateName(${item.id}, this.value)">
+        </td>
+        <td><span class="badge badge-group">${escapeHtml(item.group)}</span></td>
+        <td>${paBadge}</td>
+        <td class="meta-line">
+          <div>Rok: <strong>${escapeHtml(item.year || "–")}</strong></div>
+          <div>Série: <strong>${escapeHtml(item.serie || "–")}</strong></div>
+          <div>Rozměry: ${escapeHtml(dims ? dims + " cm" : "–")}</div>
+        </td>
+        <td class="price-col">
+          <div>S DPH: <strong>${escapeHtml(item.priceDph || "–")}</strong></div>
+          <div>Bez DPH: ${escapeHtml(item.priceBez || "–")}</div>
+          <div>Autorská: ${escapeHtml(item.priceAut || "–")}</div>
+        </td>
+      `;
+      return tr;
+    }
+
     function renderTable() {
       const tbody = document.getElementById("tableBody");
       const query = document.getElementById("searchInput").value.trim().toLowerCase();
       const selectedGroup = document.getElementById("groupFilter").value;
 
-      const filtered = allItems.filter(item => {
+      // Vybrané sochy jsou vždy nahoře (bez ohledu na aktivní filtr)
+      const selectedList = allItems.filter(item => selectedIds.has(item.id));
+
+      // Nevybrané sochy se filtrují podle kategorie a hledání
+      const unselectedList = allItems.filter(item => {
+        if (selectedIds.has(item.id)) return false;
         const matchesGroup = selectedGroup === "all" || item.group === selectedGroup;
         const currentName = (editedNames[item.id] !== undefined ? editedNames[item.id] : item.name).toLowerCase();
         const matchesSearch = !query || currentName.includes(query) || item.name.toLowerCase().includes(query);
         return matchesGroup && matchesSearch;
       });
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2.5rem; color:var(--muted);">Žádná socha neodpovídá filtru.</td></tr>`;
+      tbody.innerHTML = "";
+
+      if (selectedList.length > 0) {
+        const divTop = document.createElement("tr");
+        divTop.className = "section-divider";
+        divTop.innerHTML = `<td colspan="7">Vybrané sochy (${selectedList.length})</td>`;
+        tbody.appendChild(divTop);
+
+        selectedList.forEach(item => tbody.appendChild(createRowElement(item, true)));
+
+        const divRest = document.createElement("tr");
+        divRest.className = "section-divider unselected-divider";
+        divRest.innerHTML = `<td colspan="7">Ostatní sochy v nabídce (${unselectedList.length})</td>`;
+        tbody.appendChild(divRest);
+      }
+
+      if (unselectedList.length === 0) {
+        if (selectedList.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2.5rem; color:var(--muted);">Žádná socha neodpovídá filtru.</td></tr>`;
+        } else {
+          const emptyRow = document.createElement("tr");
+          emptyRow.innerHTML = `<td colspan="7" style="text-align:center; padding:1.5rem; color:var(--muted);">Žádné další sochy neodpovídají filtru.</td>`;
+          tbody.appendChild(emptyRow);
+        }
         return;
       }
 
-      tbody.innerHTML = "";
-      filtered.forEach(item => {
-        const isChecked = selectedIds.has(item.id);
-        const currentName = editedNames[item.id] !== undefined ? editedNames[item.id] : item.name;
-
-        const tr = document.createElement("tr");
-        if (isChecked) tr.classList.add("is-selected");
-
-        const imgHtml = item.url1
-          ? `<img src="${escapeHtml(item.url1)}" alt="${escapeHtml(currentName)}" loading="lazy" onerror="this.style.display='none'">`
-          : `<span class="no-img">Bez fotky</span>`;
-
-        const paBadge = item.isAtPA
-          ? `<span class="badge badge-pa">Zapůjčeno u PA</span>`
-          : `<span class="badge badge-ok">Není u PA</span>`;
-
-        const dims = [item.v, item.s, item.h].filter(Boolean).join(" × ");
-
-        tr.innerHTML = `
-          <td class="checkbox-cell">
-            <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleItem(${item.id}, this)">
-          </td>
-          <td>
-            <div class="thumb-wrap">${imgHtml}</div>
-          </td>
-          <td>
-            <input type="text" class="name-edit" value="${escapeHtml(currentName)}" oninput="updateName(${item.id}, this.value)">
-          </td>
-          <td><span class="badge badge-group">${escapeHtml(item.group)}</span></td>
-          <td>${paBadge}</td>
-          <td class="meta-line">
-            <div>Rok: <strong>${escapeHtml(item.year || "–")}</strong></div>
-            <div>Série: <strong>${escapeHtml(item.serie || "–")}</strong></div>
-            <div>Rozměry: ${escapeHtml(dims ? dims + " cm" : "–")}</div>
-          </td>
-          <td class="price-col">
-            <div>S DPH: <strong>${escapeHtml(item.priceDph || "–")}</strong></div>
-            <div>Bez DPH: ${escapeHtml(item.priceBez || "–")}</div>
-            <div>Autorská: ${escapeHtml(item.priceAut || "–")}</div>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+      unselectedList.forEach(item => tbody.appendChild(createRowElement(item, false)));
     }
 
-    function toggleItem(id, checkbox) {
-      if (checkbox.checked) {
+    function toggleItem(id, checked) {
+      if (checked) {
         selectedIds.add(id);
-        checkbox.closest("tr").classList.add("is-selected");
       } else {
         selectedIds.delete(id);
-        checkbox.closest("tr").classList.remove("is-selected");
       }
       document.getElementById("selectedCount").textContent = selectedIds.size;
+      renderTable();
     }
 
     function updateName(id, value) {
@@ -464,16 +536,19 @@
       }
 
       const client = document.getElementById("clientName").value.trim();
-      const priceMode = document.getElementById("priceMode").value;
+      const showDph = document.getElementById("chkPriceDph").checked;
+      const showBez = document.getElementById("chkPriceBez").checked;
+      const showAut = document.getElementById("chkPriceAut").checked;
 
       const itemsPayload = [];
       allItems.forEach(item => {
         if (!selectedIds.has(item.id)) return;
 
-        let chosenPrice = "";
-        if (priceMode === "dph") chosenPrice = item.priceDph;
-        else if (priceMode === "bez_dph") chosenPrice = item.priceBez;
-        else if (priceMode === "autorska") chosenPrice = item.priceAut;
+        // Sestavení seznamu vybraných cen s jasným popiskem s DPH / bez DPH
+        const prices = [];
+        if (showDph && item.priceDph) prices.push({ l: "Cena s DPH (21 %)", v: item.priceDph });
+        if (showBez && item.priceBez) prices.push({ l: "Cena bez DPH", v: item.priceBez });
+        if (showAut && item.priceAut) prices.push({ l: "Autorská cena bez DPH", v: item.priceAut });
 
         const finalName = (editedNames[item.id] !== undefined ? editedNames[item.id] : item.name).trim();
 
@@ -484,17 +559,12 @@
           s: item.s,
           h: item.h,
           sr: item.serie,
-          p: chosenPrice,
+          ps: prices,
           imgs: item.imgs
         });
       });
 
-      const payload = {
-        c: client,
-        pm: priceMode,
-        items: itemsPayload
-      };
-
+      const payload = { c: client, items: itemsPayload };
       const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
 
       let baseUrl = window.location.href.split("#")[0].split("?")[0];
